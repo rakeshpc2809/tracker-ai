@@ -1,0 +1,60 @@
+services:
+  # 1. THE BRAIN: Local AI (Optimized for Intel Arc)
+  ollama:
+    container_name: tracker-ai-ollama
+    image: intelanalytics/ipex-llm-inference-cpp-xpu:latest
+    restart: always
+    devices:
+      - /dev/dri:/dev/dri # Passes your Arc GPU to the container
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama_data:/root/.ollama
+    environment:
+      - ZES_ENABLE_SYSMAN=1
+      - OLLAMA_HOST=0.0.0.0
+      - DEVICE=iGPU  # Core Ultra uses 'iGPU' even though it's branded Arc
+    # This command forces the container to stay open
+    command: >
+      sh -c "mkdir -p /llm/ollama && 
+      cd /llm/ollama && 
+      init-ollama && 
+      ./ollama serve"
+
+  # 2. THE MEMORY: Database for Portfolio History
+  postgres:
+    image: postgres:16-alpine
+    container_name: tracker-db
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: investment_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 3. THE SPEED: Cache for Google Sheets Data
+  redis:
+    image: redis:alpine
+    container_name: tracker-cache
+    ports:
+      - "6379:6379"
+
+  # 4. THE MESSENGER: Event Broker (Educational!)
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: tracker-events
+    ports:
+      - "9092:9092"
+      - "9644:9644" # Admin Console
+    command:
+      - redpanda start
+      - --smp 1  # Limit CPU usage since it's a dev machine
+      - --memory 1G
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:9092
+
+volumes:
+  ollama_data:
+  postgres_data:

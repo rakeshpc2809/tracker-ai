@@ -1,0 +1,25 @@
+# --- INFRASTRUCTURE IGNORES ---
+# Ignore the huge AI models (CRITICAL!)
+ollama_data/
+
+# Ignore Docker state/logs if they appear
+*.log
+
+# --- PROJECT IGNORES ---
+# Ignore compiled Java files (they live inside tracker-service)
+**/target/
+**/*.class
+**/.mvn/wrapper/maven-wrapper.properties
+
+# --- SECURITY IGNORES ---
+# Never commit credentials!
+**/credentials.json
+**/secret/
+**/.env
+
+# --- IDE IGNORES ---
+.vscode/
+.idea/
+*.DS_Store
+
+tracker-service/src/main/resources/application.properties
